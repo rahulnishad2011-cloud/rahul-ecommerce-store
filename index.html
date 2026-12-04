@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rahul Garments & General Store | Online E-Commerce</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Top Announcement Bar -->
+    <div class="announcement-bar">
+        ✨ Welcome to Rahul Garments & General Store (Est. 2012) — Free Delivery on Orders Above ₹499! <a href="#shop" onclick="showSection('shop')">Shop Now</a>
+    </div>
+
+    <!-- Main Navigation Header -->
+    <header class="site-header">
+        <div class="header-main">
+            <a href="#" class="brand-identity" onclick="showSection('shop')">
+                <img src="logo.png" alt="Rahul Garments & General Store Logo" class="brand-logo">
+                <div class="brand-text">
+                    <h1>RAHUL</h1>
+                    <span>GARMENTS & GENERAL STORE</span>
+                </div>
+            </a>
+            <div class="search-bar">
+                <input type="text" id="search-input" placeholder="Search products, garments, electronics..." onkeyup="filterProducts()">
+                <button onclick="filterProducts()">🔍</button>
+            </div>
+            <div class="user-cart-links">
+                <a href="#" class="nav-pill" onclick="showSection('admin')">👤 Admin Panel</a>
+                <a href="#" class="nav-pill cart-pill" onclick="showSection('cart')">🛒 Cart (<span id="cart-count">0</span>)</a>
+            </div>
+        </div>
+        <nav class="category-nav">
+            <ul>
+                <li><a href="#" onclick="showSection('shop')">All Products</a></li>
+                <li><a href="#" onclick="filterByCategory('Electronics')">Electronics</a></li>
+                <li><a href="#" onclick="filterByCategory('Furniture')">Furniture</a></li>
+                <li><a href="#" onclick="filterByCategory('Stationery')">Stationery</a></li>
+                <li><a href="#" onclick="filterByCategory('Garments')">Garments</a></li>
+                <li><a href="#" onclick="filterByCategory('Personal Care')">Personal Care</a></li>
+                <li class="sale-link"><a href="#" onclick="showSection('orders')">📦 My Orders</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Main Content Container -->
+    <div class="container">
+        <!-- Shop Section -->
+        <section id="shop" class="page-section active">
+            <div class="hero-banner">
+                <img src="logo.png" alt="Store Crest" class="hero-logo">
+                <div class="hero-content">
+                    <span class="hero-badge">EST. 2012 • TRUSTED QUALITY</span>
+                    <h2>Rahul Garments & General Store</h2>
+                    <p>Explore latest fashion garments, electronics, stationery, furniture & daily essentials at unbeatable prices.</p>
+                </div>
+            </div>
+            <h2 class="section-title">Featured Catalog</h2>
+            <div id="product-list" class="product-grid"></div>
+        </section>
+
+        <!-- Cart Section -->
+        <section id="cart" class="page-section">
+            <h2 class="section-title">Your Shopping Cart</h2>
+            <table class="cart-table">
+                <thead>
+                    <tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th></tr>
+                </thead>
+                <tbody id="cart-items"></tbody>
+            </table>
+            <div class="checkout-box">
+                <h3>Grand Total: ₹<span id="cart-total">0</span></h3>
+                <input type="text" id="customer-name" placeholder="Enter Your Name for Invoice" required>
+                <button class="btn-success" onclick="placeOrder()">Proceed to Payment ✅</button>
+            </div>
+        </section>
+
+        <!-- Orders Section -->
+        <section id="orders" class="page-section">
+            <h2 class="section-title">Order History & Receipts</h2>
+            <div id="order-list"></div>
+        </section>
+
+        <!-- Admin Section -->
+        <section id="admin" class="page-section">
+            <h2 class="section-title">Admin Management Dashboard</h2>
+            <form id="add-product-form" onsubmit="addNewProduct(event)">
+                <h3>Add New Inventory Item</h3>
+                <input type="text" id="p-name" placeholder="Product Name" required>
+                <input type="number" id="p-price" placeholder="Price (INR)" required>
+                <input type="text" id="p-cat" placeholder="Category (e.g., Electronics, Garments)" required>
+                <input type="number" id="p-stock" placeholder="Initial Stock" required>
+                <input type="url" id="p-image" placeholder="Online Image URL (https://... - optional)">
+                <button type="submit" class="btn-primary">Add Product</button>
+            </form>
+            <h3 style="margin-top:1.5rem; color:#0b2545;">Current Inventory Status</h3>
+            <div id="admin-inventory"></div>
+        </section>
+    </div>
+
+    <!-- Payment Gateway Modal -->
+    <div id="payment-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <img src="logo.png" alt="Store Logo" class="modal-logo">
+            <h3>Select Payment Method</h3>
+            <p class="modal-subtitle">Rahul Garments & General Store</p>
+            <p style="margin: 10px 0;">Total Payable: <strong>₹<span id="modal-total-amount">0</span></strong></p>
+
+            <div class="pay-options">
+                <label><input type="radio" name="pay-method" value="UPI" checked onclick="togglePaymentUI('upi')"> 📱 Dynamic UPI QR</label>
+                <div id="upi-qr-box">
+                    <img id="qr-img" src="" alt="UPI QR Code">
+                    <p>Scan with PhonePe, GPay or Paytm</p>
+                </div>
+
+                <label><input type="radio" name="pay-method" value="Card" onclick="togglePaymentUI('card')"> 💳 Credit / Debit Card</label>
+                <div id="card-box" style="display:none;">
+                    <input type="text" id="card-num" placeholder="Card Number (16 Digits)" maxlength="16">
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="card-exp" placeholder="MM/YY">
+                        <input type="password" id="card-cvv" placeholder="CVV" maxlength="3">
+                    </div>
+                </div>
+
+                <label><input type="radio" name="pay-method" value="COD" onclick="togglePaymentUI('cod')"> 💵 Cash on Delivery (COD)</label>
+            </div>
+            <button class="btn-success" style="width:100%" onclick="confirmPayment()">Confirm & Pay ✅</button>
+            <button class="btn-danger" style="width:100%; margin-top:8px;" onclick="closePaymentModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Branded Footer -->
+    <footer class="site-footer">
+        <div class="footer-content">
+            <img src="logo.png" alt="Rahul Garments Logo" class="footer-logo">
+            <h3>Rahul Garments & General Store</h3>
+            <p>Est. 2012 • Quality Garments, Electronics, Furniture & Daily Essentials</p>
+        </div>
+        <div class="footer-bottom">
+            <marquee onmouseover="this.stop();" onmouseout="this.start();">*** Developed By Rahul & Prawin Kumar Yadav | B.Sc IT Project (BITDSC-7) ***</marquee>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
