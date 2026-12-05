@@ -12,7 +12,6 @@ const initialProducts = [
     { id: 11, name: "Girls Party Dress", price: 799, category: "Garments", stock: 10, image: "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?w=400&q=80" }
 ];
 
-// Helper function to generate an online image URL automatically if none is provided
 function getOnlineProductImage(productName) {
     const keyword = encodeURIComponent(productName.trim() || "product");
     return `https://loremflickr.com/400/300/${keyword}`;
@@ -21,6 +20,7 @@ function getOnlineProductImage(productName) {
 if (!localStorage.getItem('products')) localStorage.setItem('products', JSON.stringify(initialProducts));
 if (!localStorage.getItem('cart')) localStorage.setItem('cart', JSON.stringify([]));
 if (!localStorage.getItem('orders')) localStorage.setItem('orders', JSON.stringify([]));
+if (!localStorage.getItem('returns')) localStorage.setItem('returns', JSON.stringify([]));
 
 let pendingOrderData = null;
 
@@ -30,6 +30,7 @@ function showSection(sectionId) {
     if (sectionId === 'shop') renderProducts();
     if (sectionId === 'cart') renderCart();
     if (sectionId === 'orders') renderOrders();
+    if (sectionId === 'returns') renderReturnsPage();
     if (sectionId === 'admin') renderAdmin();
 }
 
@@ -129,6 +130,7 @@ function confirmPayment() {
         items: pendingOrderData.cart,
         total: pendingOrderData.totalAmount,
         paymentMethod: selectedMethod,
+        status: "Delivered",
         date: new Date().toLocaleDateString()
     });
     localStorage.setItem('products', JSON.stringify(products));
@@ -145,13 +147,127 @@ function renderOrders() {
     const container = document.getElementById('order-list');
     container.innerHTML = orders.length === 0 ? '<p>No past orders placed.</p>' : '';
     orders.forEach(o => {
+        const status = o.status || "Delivered";
+        const badgeClass = status === "Returned" ? "status-returned" : "status-delivered";
+        const itemSummary = o.items ? o.items.map(i => `${i.name} (x${i.qty})`).join(', ') : '';
+        const actionBtn = status !== "Returned"
+            ? `<button class="btn-danger btn-sm" style="margin-top:8px;" onclick="initiateReturnFromOrder(${o.id})">Return This Order ↩️</button>`
+            : `<span style="font-size:12px; color:#991b1b; font-weight:600; display:block; margin-top:6px;">Return Initiated</span>`;
+
         container.innerHTML += `
-            <div style="background:white; padding:1rem; margin-top:1rem; border-left:4px solid #2563eb;">
-                <h4>Order #${o.id} | Date: ${o.date}</h4>
-                <p>Customer: ${o.customer} | Payment: ${o.paymentMethod}</p>
-                <p>Total Paid: ₹${o.total}</p>
+            <div style="background:white; padding:1rem; margin-top:1rem; border-left:4px solid #0b2545; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <h4>Order #${o.id} | Date: ${o.date}</h4>
+                    <span class="status-badge ${badgeClass}">${status}</span>
+                </div>
+                <p style="margin-top:4px;">Customer: <strong>${o.customer}</strong> | Payment: ${o.paymentMethod}</p>
+                <p style="font-size:13px; color:#555; margin-top:2px;">Items: ${itemSummary}</p>
+                <p style="margin-top:4px;">Total Paid: <strong>₹${o.total}</strong></p>
+                ${actionBtn}
             </div>`;
     });
+}
+
+function initiateReturnFromOrder(orderId) {
+    showSection('returns');
+    const select = document.getElementById('return-order-select');
+    if (select) select.value = String(orderId);
+}
+
+function renderReturnsPage() {
+    const orders = JSON.parse(localStorage.getItem('orders'));
+    const returns = JSON.parse(localStorage.getItem('returns'));
+    const select = document.getElementById('return-order-select');
+    const listContainer = document.getElementById('return-list');
+
+    if (select) {
+        select.innerHTML = '<option value="">-- Select an Order ID --</option>';
+        orders.forEach(o => {
+            if (o.status !== "Returned") {
+                select.innerHTML += `<option value="${o.id}">Order #${o.id} — ${o.customer} (₹${o.total} on ${o.date})</option>`;
+            }
+        });
+    }
+
+    if (listContainer) {
+        if (returns.length === 0) {
+            listContainer.innerHTML = '<p style="margin-top:8px; color:#555;">No return requests submitted yet.</p>';
+            return;
+        }
+        listContainer.innerHTML = returns.map(r => {
+            const badgeClass = r.status === "Approved & Stock Restored" ? "status-delivered" : "status-pending";
+            return `
+                <div style="background:white; padding:1rem; margin-top:1rem; border-left:4px solid #ef4444; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <h4>Return ID #${r.returnId} (Order #${r.orderId})</h4>
+                        <span class="status-badge ${badgeClass}">${r.status}</span>
+                    </div>
+                    <p style="margin-top:4px;">Customer: <strong>${r.customer}</strong> | Refund Amount: <strong>₹${r.refundAmount}</strong></p>
+                    <p style="font-size:13px; color:#555;">Reason: ${r.reason} ${r.notes ? '— ' + r.notes : ''}</p>
+                    <p style="font-size:12px; color:#777; margin-top:2px;">Requested on: ${r.date}</p>
+                </div>`;
+        }).join('');
+    }
+}
+
+function submitReturnOrder(event) {
+    event.preventDefault();
+    const orderId = Number(document.getElementById('return-order-select').value);
+    const reason = document.getElementById('return-reason').value;
+    const notes = document.getElementById('return-notes').value.trim();
+
+    if (!orderId) {
+        alert("Please select a valid order to return.");
+        return;
+    }
+
+    let orders = JSON.parse(localStorage.getItem('orders'));
+    let returns = JSON.parse(localStorage.getItem('returns'));
+    const order = orders.find(o => o.id === orderId);
+
+    if (!order) {
+        alert("Order not found!");
+        return;
+    }
+
+    order.status = "Returned";
+    returns.push({
+        returnId: "RET-" + String(Date.now()).slice(-6),
+        orderId: order.id,
+        customer: order.customer,
+        items: order.items,
+        refundAmount: order.total,
+        reason,
+        notes,
+        status: "Pending Admin Approval",
+        date: new Date().toLocaleDateString()
+    });
+
+    localStorage.setItem('orders', JSON.stringify(orders));
+    localStorage.setItem('returns', JSON.stringify(returns));
+    document.getElementById('return-order-form').reset();
+    alert(`Return request submitted for Order #${order.id}!`);
+    renderReturnsPage();
+}
+
+function approveReturn(returnId) {
+    let returns = JSON.parse(localStorage.getItem('returns'));
+    let products = JSON.parse(localStorage.getItem('products'));
+    const req = returns.find(r => r.returnId === returnId);
+    if (!req || req.status === "Approved & Stock Restored") return;
+
+    if (req.items) {
+        req.items.forEach(item => {
+            const p = products.find(prod => prod.id === item.id);
+            if (p) p.stock += item.qty;
+        });
+    }
+    req.status = "Approved & Stock Restored";
+
+    localStorage.setItem('products', JSON.stringify(products));
+    localStorage.setItem('returns', JSON.stringify(returns));
+    alert(`Return ${returnId} approved and inventory stock restored!`);
+    renderAdmin();
 }
 
 function filterProducts() {
@@ -193,31 +309,90 @@ function addNewProduct(event) {
     });
     localStorage.setItem('products', JSON.stringify(products));
     document.getElementById('add-product-form').reset();
-    alert(`${name} added to inventory with online image!`);
+    alert(`${name} added to inventory!`);
     renderAdmin();
+}
+
+function updateProductCatalog(productId) {
+    const newPrice = Number(document.getElementById(`edit-price-${productId}`).value);
+    const newStock = Number(document.getElementById(`edit-stock-${productId}`).value);
+
+    if (isNaN(newPrice) || newPrice <= 0) {
+        alert("Please enter a valid price greater than 0.");
+        return;
+    }
+    if (isNaN(newStock) || newStock < 0) {
+        alert("Stock cannot be negative.");
+        return;
+    }
+
+    let products = JSON.parse(localStorage.getItem('products'));
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+
+    product.price = newPrice;
+    product.stock = newStock;
+    localStorage.setItem('products', JSON.stringify(products));
+
+    alert(`Updated "${product.name}" — New Price: ₹${newPrice}, Stock: ${newStock}`);
+    renderAdmin();
+    renderProducts();
 }
 
 function renderAdmin() {
     const products = JSON.parse(localStorage.getItem('products'));
+    const returns = JSON.parse(localStorage.getItem('returns'));
     const container = document.getElementById('admin-inventory');
-    if (!container) return;
-    let rows = products.map(p =>
-        `<tr>
-            <td>${p.id}</td>
-            <td><img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:4px;"></td>
-            <td>${p.name}</td>
-            <td>${p.category}</td>
-            <td>₹${p.price}</td>
-            <td>${p.stock}</td>
-        </tr>`
-    ).join('');
-    container.innerHTML = `
-        <table class="cart-table">
-            <thead>
-                <tr><th>ID</th><th>Image</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th></tr>
-            </thead>
-            <tbody>${rows}</tbody>
-        </table>`;
+    const adminReturnsContainer = document.getElementById('admin-returns');
+
+    if (container) {
+        let rows = products.map(p =>
+            `<tr>
+                <td>${p.id}</td>
+                <td><img src="${p.image}" style="width:40px; height:40px; object-fit:cover; border-radius:4px;"></td>
+                <td><strong>${p.name}</strong></td>
+                <td>${p.category}</td>
+                <td><input type="number" id="edit-price-${p.id}" class="inline-edit-input" value="${p.price}" min="1"></td>
+                <td><input type="number" id="edit-stock-${p.id}" class="inline-edit-input" value="${p.stock}" min="0"></td>
+                <td><button class="btn-success btn-sm" onclick="updateProductCatalog(${p.id})">Update 💾</button></td>
+            </tr>`
+        ).join('');
+        container.innerHTML = `
+            <table class="cart-table">
+                <thead>
+                    <tr><th>ID</th><th>Image</th><th>Product</th><th>Category</th><th>Price (₹)</th><th>Stock</th><th>Action</th></tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+    }
+
+    if (adminReturnsContainer) {
+        if (returns.length === 0) {
+            adminReturnsContainer.innerHTML = '<p style="margin-top:8px; color:#555;">No customer return requests yet.</p>';
+        } else {
+            let returnRows = returns.map(r => {
+                const actionCell = r.status === "Pending Admin Approval"
+                    ? `<button class="btn-primary btn-sm" onclick="approveReturn('${r.returnId}')">Approve & Restock ✅</button>`
+                    : `<span class="status-badge status-delivered">Approved</span>`;
+                return `
+                    <tr>
+                        <td><strong>${r.returnId}</strong></td>
+                        <td>#${r.orderId}</td>
+                        <td>${r.customer}</td>
+                        <td>${r.reason}</td>
+                        <td>₹${r.refundAmount}</td>
+                        <td>${actionCell}</td>
+                    </tr>`;
+            }).join('');
+            adminReturnsContainer.innerHTML = `
+                <table class="cart-table">
+                    <thead>
+                        <tr><th>Return ID</th><th>Order ID</th><th>Customer</th><th>Reason</th><th>Refund</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>${returnRows}</tbody>
+                </table>`;
+        }
+    }
 }
 
 renderProducts();

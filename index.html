@@ -41,6 +41,7 @@
                 <li><a href="#" onclick="filterByCategory('Garments')">Garments</a></li>
                 <li><a href="#" onclick="filterByCategory('Personal Care')">Personal Care</a></li>
                 <li class="sale-link"><a href="#" onclick="showSection('orders')">📦 My Orders</a></li>
+                <li class="sale-link"><a href="#" onclick="showSection('returns')">↩️ Return Order</a></li>
             </ul>
         </nav>
     </header>
@@ -83,6 +84,34 @@
             <div id="order-list"></div>
         </section>
 
+        <!-- Return Order Section -->
+        <section id="returns" class="page-section">
+            <h2 class="section-title">Return Order & Refund Request</h2>
+            <form id="return-order-form" class="checkout-box" onsubmit="submitReturnOrder(event)">
+                <h3>Submit a Return Request</h3>
+                <label for="return-order-select"><strong>Select Placed Order</strong></label>
+                <select id="return-order-select" required>
+                    <option value="">-- Select an Order ID --</option>
+                </select>
+
+                <label for="return-reason"><strong>Reason for Return</strong></label>
+                <select id="return-reason" required>
+                    <option value="Damaged / Defective Item">Damaged / Defective Item</option>
+                    <option value="Wrong Product Delivered">Wrong Product Delivered</option>
+                    <option value="Size / Fit Issue">Size / Fit Issue</option>
+                    <option value="Quality Not as Expected">Quality Not as Expected</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="return-notes"><strong>Additional Details (Optional)</strong></label>
+                <input type="text" id="return-notes" placeholder="Describe issue or refund preference (UPI / Store Credit)">
+                <button type="submit" class="btn-danger" style="padding: 0.65rem 1.2rem; font-weight: 600;">Request Order Return ↩️</button>
+            </form>
+
+            <h3 style="margin-top:1.5rem; color:#0b2545;">Return Requests History</h3>
+            <div id="return-list"></div>
+        </section>
+
         <!-- Admin Section -->
         <section id="admin" class="page-section">
             <h2 class="section-title">Admin Management Dashboard</h2>
@@ -95,8 +124,12 @@
                 <input type="url" id="p-image" placeholder="Online Image URL (https://... - optional)">
                 <button type="submit" class="btn-primary">Add Product</button>
             </form>
-            <h3 style="margin-top:1.5rem; color:#0b2545;">Current Inventory Status</h3>
+            <h3 style="margin-top:1.5rem; color:#0b2545;">Current Inventory & Price Management</h3>
+            <p style="font-size:13px; color:#555; margin-top:4px;">Edit price or stock directly in the table below and click <strong>Update</strong>.</p>
             <div id="admin-inventory"></div>
+
+            <h3 style="margin-top:2rem; color:#0b2545;">Customer Return Requests (Admin Approval)</h3>
+            <div id="admin-returns"></div>
         </section>
     </div>
 
